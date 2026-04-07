@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TCL Gati Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#0f1a2e;--navy-light:#162036;--navy-border:#1e2d4a;--accent:#3b82f6;--accent-light:#60a5fa;--accent-bg:rgba(59,130,246,0.08);--green:#22c55e;--green-bg:rgba(34,197,94,0.1);--amber:#f59e0b;--amber-bg:rgba(245,158,11,0.1);--red:#ef4444;--red-bg:rgba(239,68,68,0.1);--white:#fff;--g50:#f8fafc;--g100:#f1f5f9;--g200:#e2e8f0;--g300:#cbd5e1;--g400:#94a3b8;--g500:#64748b;--g600:#475569;--g700:#334155;--g800:#1e293b;--g900:#0f172a;--font:'DM Sans',sans-serif;--sidebar-w:220px}
+body{font-family:var(--font);font-size:13px;color:var(--g800);background:var(--g50);overflow:hidden;height:100vh}
+.dash{display:flex;height:100vh}
+.sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);background:var(--navy);color:var(--white);display:flex;flex-direction:column;z-index:100}
+.sidebar-logo{padding:20px;border-bottom:1px solid var(--navy-border);font-size:20px;font-weight:800;letter-spacing:-.5px}
+.sidebar-nav{flex:1;overflow-y:auto;padding:12px 10px}
+.nav-group{padding:10px 12px;border-radius:6px;cursor:pointer;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--g400);margin-bottom:4px;transition:background .15s}
+.nav-group.active{background:rgba(59,130,246,.15);color:var(--accent-light)}
+.nav-group:hover{background:rgba(255,255,255,.05)}
+.nav-item{padding:9px 12px 9px 24px;border-radius:6px;cursor:pointer;font-size:12px;color:var(--g400);margin-bottom:2px;transition:all .15s}
+.nav-item:hover{background:rgba(255,255,255,.06);color:var(--g300)}
+.nav-item.active{background:var(--accent);color:var(--white);font-weight:600}
+.nav-divider{height:1px;background:var(--navy-border);margin:12px 0}
+.sidebar-user{padding:16px 20px;border-top:1px solid var(--navy-border);display:flex;align-items:center;gap:10px}
+.user-avatar{width:32px;height:32px;border-radius:16px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{position:sticky;top:0;z-index:50;background:var(--white);border-bottom:1px solid var(--g200);padding:12px 24px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.topbar-title{font-weight:700;font-size:16px;color:var(--g800);margin-right:8px;white-space:nowrap}
+.filter-select{padding:7px 10px;border-radius:6px;border:1px solid var(--g200);font-size:12px;font-family:var(--font);background:var(--white);color:var(--g700);min-width:90px;cursor:pointer;transition:all .15s}
+.filter-select:focus{outline:none;border-color:var(--accent)}
+.filter-select.active-filter{background:#eff6ff;border-color:#3b82f6;color:#1e40af;font-weight:600;box-shadow:0 0 0 2px rgba(59,130,246,.15)}
+.btn{padding:7px 14px;border-radius:6px;border:1px solid var(--g200);background:var(--white);cursor:pointer;font-size:12px;font-family:var(--font);font-weight:600;transition:all .15s}
+.btn:hover{background:var(--g50);border-color:var(--g300)}
+.btn.active-filter{background:#eff6ff;border-color:#3b82f6;color:#1e40af;box-shadow:0 0 0 2px rgba(59,130,246,.15)}
+.btn-primary{background:var(--accent);color:var(--white);border-color:var(--accent)}
+.btn-primary:hover{background:#2563eb}
+.btn-reset{background:var(--g50);color:var(--g500)}
+.content{flex:1;overflow:auto;padding:24px}
+.kpi-strip{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.kpi-card{background:var(--white);border-radius:10px;border:1px solid var(--g200);padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.04);flex:1;min-width:160;transition:transform .15s,box-shadow .15s}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.kpi-label{font-size:10px;color:var(--g500);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.kpi-value{font-size:24px;font-weight:700;margin-top:4px}
+.kpi-sub{font-size:11px;color:var(--g400);margin-top:2px}
+.chart-card{background:var(--white);border-radius:10px;border:1px solid var(--g200);padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:16px}
+.chart-title{font-size:12px;font-weight:700;color:var(--g600);margin-bottom:14px;text-transform:uppercase;letter-spacing:.3px}
+.chart-wrap{position:relative;width:100%;height:240px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{background:var(--g50);border-bottom:2px solid var(--g200)}
+th{padding:10px 12px;text-align:left;font-weight:700;color:var(--g500);font-size:10px;text-transform:uppercase;letter-spacing:.3px}
+td{padding:10px 12px;border-bottom:1px solid var(--g100)}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-amber{background:var(--amber-bg);color:var(--amber)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.tab-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.tab-btn{padding:8px 16px;border-radius:6px;border:none;cursor:pointer;font-weight:600;font-size:12px;font-family:var(--font);background:var(--g100);color:var(--g600);transition:all .15s}
+.tab-btn.active{background:var(--accent);color:var(--white)}
+.team-mode-btn{padding:12px 0;border-radius:8px;border:2px solid var(--g200);cursor:pointer;font-weight:700;font-size:14px;font-family:var(--font);background:var(--white);color:var(--g600);transition:all .15s;flex:1;text-align:center}
+.team-mode-btn.active{background:var(--accent);color:var(--white);border-color:var(--accent)}
+.info-banner{background:var(--accent-bg);border:1px solid rgba(59,130,246,.2);border-radius:8px;padding:10px 16px;margin-bottom:16px;font-size:12px;color:var(--g600)}
+.section{display:none}.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.section.active{animation:fadeIn .25s ease}
+.sec-heading{font-size:15px;font-weight:800;color:var(--g800);margin:28px 0 0;padding:12px 0 12px;border-bottom:2px solid var(--g200);display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.sec-heading:first-child{margin-top:0}
+.sec-heading .arrow{transition:transform .2s;font-size:12px;margin-left:auto;color:var(--g400)}
+.sec-heading.open .arrow{transform:rotate(180deg)}
+.sec-body{display:none;padding-top:14px}
+.sec-body.open{display:block}
+.sec-num{background:var(--accent);color:#fff;width:26px;height:26px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.expand-btn{background:none;border:none;cursor:pointer;font-size:14px;color:var(--accent);padding:2px 6px}
+.tbl-wrap{overflow-x:auto}
+.team-search{padding:8px 14px;border-radius:6px;border:1px solid var(--g200);font-size:13px;font-family:var(--font);width:240px}
+.team-search:focus{outline:none;border-color:var(--accent)}
+.rc-header{display:flex;align-items:center;gap:20px;margin-bottom:20px;background:var(--white);border-radius:10px;border:1px solid var(--g200);padding:20px}
+.rc-avatar{width:48px;height:48px;border-radius:24px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:var(--white);font-weight:700;font-size:18px}
+.rc-metric{background:var(--white);border-radius:10px;border:1px solid var(--g200);padding:14px;flex:1;min-width:130;border-left:4px solid var(--g300)}
+.rc-metric.green{border-left-color:var(--green)}.rc-metric.green .rc-metric-val{color:var(--green)}
+.rc-metric.amber{border-left-color:var(--amber)}.rc-metric.amber .rc-metric-val{color:var(--amber)}
+.rc-metric.red{border-left-color:var(--red)}.rc-metric.red .rc-metric-val{color:var(--red)}
+.date-picker-wrap{position:relative}
+.date-dropdown{position:absolute;top:110%;left:0;background:var(--white);border:1px solid var(--g200);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px;z-index:100;min-width:260px}
+.date-opt{padding:8px 12px;border-radius:4px;cursor:pointer;font-size:12px;transition:background .1s}
+.date-opt:hover{background:var(--g50)}
+.date-opt.active{background:var(--accent-bg);color:var(--accent);font-weight:700}
+</style>
+</head>
+<body>
+<div class="dash">
+<div class="sidebar">
+  <div class="sidebar-logo">TCL Gati</div>
+  <div class="sidebar-nav">
+    <div class="nav-group active" id="ng-motor" onclick="switchTopLevel('motor')">Motor Finance Review</div>
+    <div class="nav-divider"></div>
+    <div class="nav-group" id="ng-team" onclick="switchTopLevel('team')">Review My Team</div>
+    <div class="nav-divider"></div>
+    <div class="nav-group" id="ng-perf" onclick="switchTopLevel('performance')">Initiative Tracker</div>
+    <div id="perf-items" style="display:none">
+      <div class="nav-item" data-section="sales" onclick="switchSection('sales')">🎯 Sales Input Metrics</div>
+      <div class="nav-item" data-section="process" onclick="switchSection('process')">⚙️ Process Metrics</div>
+      <div class="nav-item" data-section="channel" onclick="switchSection('channel')">📡 Channel Metrics</div>
+    </div>
+  </div>
+  <div class="sidebar-user"><div class="user-avatar">AK</div><div><div style="font-weight:600;font-size:12px">Arun Kumar</div><div style="font-size:10px;color:var(--g400)">Sr. Management</div></div></div>
+</div>
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="section-title">Motor Finance Review</div>
+    <div class="date-picker-wrap">
+      <button class="btn" id="date-btn" onclick="toggleDP()">📅 MTD</button>
+      <div class="date-dropdown" id="date-dd" style="display:none">
+        <div class="date-opt active" onclick="setDate('MTD')">MTD</div>
+        <div class="date-opt" onclick="setDate('YTD')">YTD</div>
+        <div class="date-opt" onclick="setDate('Last Month')">Last Month</div>
+        <div class="date-opt" onclick="setDate('Last 3 Months')">Last 3 Months</div>
+        <div class="date-opt" onclick="setDate('Last Quarter')">Last Quarter</div>
+      </div>
+    </div>
+    <select class="filter-select" id="f-vertical" onchange="onFilter()"><option value="All">All Verticals</option><option>New HCV</option><option>New ILMSCV</option><option>New OOEM</option><option>Used CV</option></select>
+    <select class="filter-select" id="f-product" onchange="onFilter()"><option value="All">All Products</option>
+      <option>New HCV_HCV</option><option>New HCV_UV Refinance (strategic)</option>
+      <option>New ILMSCV_ICV</option><option>New ILMSCV_LCV</option><option>New ILMSCV_MCV</option><option>New ILMSCV_SCV</option>
+      <option>New OOEM_HCV</option><option>New OOEM_ILMSCV</option>
+      <option>Used CV_UV Ref MHCV</option><option>Used CV_UV Ref Non-MHCV</option><option>Used CV_UV Rep MHCV</option><option>Used CV_UV Rep Non-MHCV</option>
+    </select>
+    <select class="filter-select" id="f-region" onchange="onFilter()"><option value="All">All Regions</option><option>North</option><option>South</option><option>East</option><option>West</option><option>Central</option></select>
+    <select class="filter-select" id="f-state" onchange="onFilter()"><option value="All">All States</option></select>
+    <select class="filter-select" id="f-branch" onchange="onFilter()"><option value="All">All Branches</option></select>
+    <button class="btn btn-reset" onclick="resetFilters()">Reset</button>
+  </div>
+  <div class="content" id="content-area">
+
+    <!-- MOTOR FINANCE REVIEW (single page with 5 numbered sections) -->
+    <div class="section active" id="sec-motor">
+      <div class="sec-heading" onclick="toggleSec(this)"><span class="sec-num">1</span> Business Growth & Mix <span class="arrow">▼</span></div>
+      <div class="sec-body">
+      <div class="chart-card"><div class="chart-title">Total Disbursement (Cr) — Actual vs Budget</div><div class="chart-wrap" style="height:300px"><canvas id="ch-mf-disb"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Product Mix — Actual vs Budget</div>
+        <div style="margin-bottom:20px;text-align:center"><div style="font-size:12px;font-weight:700;color:var(--g600);margin-bottom:8px">New CV vs Used CV</div><div style="display:flex;gap:24px;justify-content:center"><div style="width:200px;text-align:center"><div style="font-size:10px;color:var(--g400);margin-bottom:4px;font-weight:600">Actual</div><div style="height:170px"><canvas id="ch-pm1a"></canvas></div></div><div style="width:200px;text-align:center"><div style="font-size:10px;color:var(--g400);margin-bottom:4px;font-weight:600">Budget</div><div style="height:170px"><canvas id="ch-pm1b"></canvas></div></div></div></div>
+        <div style="margin-bottom:20px;text-align:center"><div style="font-size:12px;font-weight:700;color:var(--g600);margin-bottom:8px">MHCV vs ILSCV</div><div style="display:flex;gap:24px;justify-content:center"><div style="width:200px;text-align:center"><div style="font-size:10px;color:var(--g400);margin-bottom:4px;font-weight:600">Actual</div><div style="height:170px"><canvas id="ch-pm2a"></canvas></div></div><div style="width:200px;text-align:center"><div style="font-size:10px;color:var(--g400);margin-bottom:4px;font-weight:600">Budget</div><div style="height:170px"><canvas id="ch-pm2b"></canvas></div></div></div></div>
+        <div style="margin-bottom:20px;text-align:center"><div style="font-size:12px;font-weight:700;color:var(--g600);margin-bottom:8px">New Tata vs Non-Tata</div><div style="display:flex;gap:24px;justify-content:center"><div style="width:200px;text-align:center"><div style="font-size:10px;color:var(--g400);margin-bottom:4px;font-weight:600">Actual</div><div style="height:170px"><canvas id="ch-pm3a"></canvas></div></div><div style="width:200px;text-align:center"><div style="font-size:10px;color:var(--g400);margin-bottom:4px;font-weight:600">Budget</div><div style="height:170px"><canvas id="ch-pm3b"></canvas></div></div></div></div>
+        <div style="margin-bottom:20px;text-align:center"><div style="font-size:12px;font-weight:700;color:var(--g600);margin-bottom:8px">New CV ILSCV vs New CV MHCV</div><div style="display:flex;gap:24px;justify-content:center"><div style="width:200px;text-align:center"><div style="font-size:10px;color:var(--g400);margin-bottom:4px;font-weight:600">Actual</div><div style="height:170px"><canvas id="ch-pm4a"></canvas></div></div><div style="width:200px;text-align:center"><div style="font-size:10px;color:var(--g400);margin-bottom:4px;font-weight:600">Budget</div><div style="height:170px"><canvas id="ch-pm4b"></canvas></div></div></div></div>
+        <div style="text-align:center"><div style="font-size:12px;font-weight:700;color:var(--g600);margin-bottom:8px">Used CV ILSCV vs Used CV MHCV</div><div style="display:flex;gap:24px;justify-content:center"><div style="width:200px;text-align:center"><div style="font-size:10px;color:var(--g400);margin-bottom:4px;font-weight:600">Actual</div><div style="height:170px"><canvas id="ch-pm5a"></canvas></div></div><div style="width:200px;text-align:center"><div style="font-size:10px;color:var(--g400);margin-bottom:4px;font-weight:600">Budget</div><div style="height:170px"><canvas id="ch-pm5b"></canvas></div></div></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card"><div class="chart-title">Customer Type Mix (Actual vs Budget)</div><div class="chart-wrap"><canvas id="ch-mf-cust"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">Used Transaction Mix (Actual vs Budget)</div><div class="chart-wrap"><canvas id="ch-mf-used"></canvas></div></div>
+      </div>
+      <div class="chart-card"><div class="chart-title">Branch Category Disbursal Split (%) — with Delta vs Budget</div><div class="tbl-wrap"><table id="tbl-branch-cat"></table></div></div>
+
+      </div><!-- end sec-body 1 -->
+
+      <div class="sec-heading" onclick="toggleSec(this)"><span class="sec-num">2</span> Yield Realization <span class="arrow">▼</span></div>
+      <div class="sec-body">
+      <div class="chart-card"><div class="chart-title">Yield Realization % — Actual vs Budget</div><div class="chart-wrap" style="height:300px"><canvas id="ch-mf-yield"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Product x Customer Segment Yield vs Target</div><div class="tbl-wrap"><table id="tbl-yield-matrix"></table></div></div>
+
+      </div><!-- end sec-body 2 -->
+
+      <div class="sec-heading" onclick="toggleSec(this)"><span class="sec-num">3</span> Profitability <span class="arrow">▼</span></div>
+      <div class="sec-body">
+      <div class="chart-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><div class="chart-title" style="margin-bottom:0">ROA Tree — Return on Assets (Overall)</div><button class="btn btn-primary" id="roa-toggle" onclick="toggleROA()" style="font-size:11px;padding:6px 14px">Show Vertical-wise</button></div>
+        <div class="tbl-wrap"><table id="tbl-roa"></table></div>
+      </div>
+      <div class="chart-card" id="roa-vert-wrap" style="display:none"><div class="chart-title">ROA Tree — Vertical-wise</div><div class="tbl-wrap"><table id="tbl-roa-v"></table></div></div>
+
+      </div><!-- end sec-body 3 -->
+
+      <div class="sec-heading" onclick="toggleSec(this)"><span class="sec-num">4</span> Operational Efficiency <span class="arrow">▼</span></div>
+      <div class="sec-body">
+      <div style="font-size:13px;font-weight:700;color:var(--g700);margin-bottom:12px">OUTPUT METRICS</div>
+      <div class="grid-3">
+        <div class="chart-card"><div class="chart-title">Sales Productivity (Files/CRE/Mo)</div><div class="chart-wrap" style="height:200px"><canvas id="ch-sp"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">Credit Productivity (Cases/CM-ACM/Mo)</div><div class="chart-wrap" style="height:200px"><canvas id="ch-cp"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">Collections Productivity (ACR/CRE/Mo)</div><div class="chart-wrap" style="height:200px"><canvas id="ch-colp"></canvas></div></div>
+      </div>
+      <div style="font-size:13px;font-weight:700;color:var(--g700);margin:16px 0 12px">INPUT METRICS</div>
+      <div class="chart-card">
+        <div class="chart-title">TAT Metrics</div>
+        <div class="tab-bar" id="tat-tabs"><button class="tab-btn active" onclick="setTAT('Overall')">Overall</button><button class="tab-btn" onclick="setTAT('New SCV')">New SCV</button><button class="tab-btn" onclick="setTAT('New Non-SCV')">New Non-SCV</button><button class="tab-btn" onclick="setTAT('Used SCV')">Used SCV</button><button class="tab-btn" onclick="setTAT('Used Non-SCV')">Used Non-SCV</button></div>
+        <div style="display:flex;gap:16px"><div style="flex:1.2"><div style="font-size:11px;font-weight:700;color:var(--g600);margin-bottom:8px;text-align:center">Lead to Disbursal (Overall)</div><div style="height:280px"><canvas id="ch-tat-main"></canvas></div></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div><div style="font-size:10px;font-weight:700;color:var(--g500);margin-bottom:2px">Lead to Login</div><div style="height:80px"><canvas id="ch-tat-s1"></canvas></div></div><div><div style="font-size:10px;font-weight:700;color:var(--g500);margin-bottom:2px">Login to Sanction</div><div style="height:80px"><canvas id="ch-tat-s2"></canvas></div></div><div><div style="font-size:10px;font-weight:700;color:var(--g500);margin-bottom:2px">Sanction to Disbursal</div><div style="height:80px"><canvas id="ch-tat-s3"></canvas></div></div></div></div>
+        <div style="display:flex;gap:16px;justify-content:center;margin-top:10px;font-size:10px"><span style="display:flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:2px;background:#0f766e;display:inline-block"></span> Previous</span><span style="display:flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:2px;background:#5eead4;display:inline-block"></span> Current</span><span style="display:flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:2px;background:#94a3b8;display:inline-block"></span> Target</span></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card" style="text-align:center"><div class="chart-title">% Applications on New LOS</div><div id="los-kpi" style="margin:20px auto"></div></div>
+        <div class="chart-card"><div class="chart-title">Sales Engage DVR Metrics</div><div class="tab-bar" id="dvr-tabs"><button class="tab-btn active" onclick="setDVR('overall')">Overall</button><button class="tab-btn" onclick="setDVR('vertical')">Vertical-wise</button></div><div id="dvr-content"></div></div>
+      </div>
+
+      </div><!-- end sec-body 4 -->
+
+      <div class="sec-heading" onclick="toggleSec(this)"><span class="sec-num">5</span> Risk <span class="arrow">▼</span></div>
+      <div class="sec-body">
+      <div class="chart-card"><div class="chart-title">GNPA % — Overall & Vertical-wise</div><div class="kpi-strip" id="gnpa-kpis"></div></div>
+      <div class="chart-card"><div class="chart-title">Risk Triggers at Product Level</div><div style="font-size:11px;color:var(--g500);font-weight:600;margin-bottom:8px;background:var(--g50);display:inline-block;padding:3px 10px;border-radius:4px">Static Book</div><div class="tbl-wrap"><table id="tbl-risk"></table></div></div>
+      </div><!-- end sec-body 5 -->
+    </div>
+
+    <!-- REVIEW MY TEAM -->
+    <div class="section" id="sec-team">
+      <div style="display:flex;gap:12px;margin-bottom:20px" id="team-mode-tabs"><button class="team-mode-btn active" onclick="setTeamMode('sales')">Sales</button><button class="team-mode-btn" onclick="setTeamMode('process')">Process</button></div>
+      <div id="team-sales-view">
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+          <select class="filter-select" id="f-team-role" onchange="renderTeam()"><option value="All">All Roles</option><option>ZSM</option><option>RSM</option><option>ASM</option><option>SM</option></select>
+          <input class="team-search" id="team-search" placeholder="Search Employee ID or Name..." oninput="renderTeam()">
+        </div>
+        <div class="chart-card"><div class="tbl-wrap"><table id="tbl-team"></table></div><div style="margin-top:10px;font-size:11px;color:var(--g400);font-style:italic">The bracketed % increase/decrease in the MTD columns has been calculated by comparing the values with Last Month Same Date (LMSD).</div></div>
+      </div>
+      <div id="team-process-view" style="display:none">
+        <div class="tab-bar"><button class="tab-btn active" id="tp-sales-btn" onclick="setProcessSub('sales')">Sales</button><button class="tab-btn" id="tp-credit-btn" onclick="setProcessSub('credit')">Credit</button></div>
+        <div class="chart-card"><div class="tbl-wrap"><table id="tbl-process-team"></table></div></div>
+      </div>
+      <div id="team-report-card" style="display:none"></div>
+    </div>
+
+    <!-- INITIATIVE TRACKER: SALES INPUT -->
+    <div class="section" id="sec-sales">
+      <div class="tab-bar"><button class="tab-btn active" onclick="setSalesTab('CRE')">CRE (Target: 5/day)</button><button class="tab-btn" onclick="setSalesTab('SM')">SM (Target: 2/day)</button></div>
+      <div class="kpi-strip" id="sales-kpis"></div>
+      <div class="grid-2">
+        <div class="chart-card"><div class="chart-title" id="sales-ch1-title">Daily Visits vs Target (CRE)</div><div class="chart-wrap"><canvas id="ch-daily-vis"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">Attainment by Vertical</div><div class="chart-wrap"><canvas id="ch-attain"></canvas></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card"><div class="chart-title">Visit Distribution</div><div class="chart-wrap"><canvas id="ch-vis-dist"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">State Leaderboard</div><div id="lb-sales"></div></div>
+      </div>
+      <div class="chart-card"><div class="chart-title">Branch Performance</div><div class="tbl-wrap"><table id="tbl-branch-perf"></table></div></div>
+    </div>
+
+    <!-- INITIATIVE TRACKER: PROCESS METRICS (redesigned) -->
+    <div class="section" id="sec-process">
+      <div class="tab-bar" id="proc-seg-tabs"><button class="tab-btn active" onclick="setProcSeg('Overall')">Overall</button><button class="tab-btn" onclick="setProcSeg('New SCV')">New SCV</button><button class="tab-btn" onclick="setProcSeg('New Non-SCV')">New Non-SCV</button><button class="tab-btn" onclick="setProcSeg('Used SCV')">Used SCV</button><button class="tab-btn" onclick="setProcSeg('Used Non-SCV')">Used Non-SCV</button></div>
+      <div style="font-size:13px;font-weight:700;color:var(--g700);margin-bottom:12px">OUTPUT METRICS — TAT Performance Across Stages</div>
+      <div class="chart-card"><div class="chart-wrap" style="height:400px"><canvas id="ch-proc-tat"></canvas></div><div id="proc-tat-info" style="margin-top:8px;font-size:12px"></div>
+        <div style="margin-top:10px;display:flex;gap:8px"><button class="btn" onclick="toggleProcPast()">Show Past Performance</button><button class="btn" onclick="toggleProcRegion()">Show Region-Wise</button></div>
+      </div>
+      <div class="chart-card" id="proc-past-wrap" style="display:none"><div class="chart-title">Past Performance Comparison</div><div class="chart-wrap" style="height:320px"><canvas id="ch-proc-past"></canvas></div></div>
+      <div class="chart-card" id="proc-region-wrap" style="display:none"><div class="chart-title">Region-Wise Performance</div><div class="chart-wrap" style="height:320px"><canvas id="ch-proc-region"></canvas></div></div>
+
+      <div style="font-size:13px;font-weight:700;color:var(--g700);margin:20px 0 12px">INPUT METRICS</div>
+      <div class="chart-card"><div class="chart-wrap" style="height:280px"><canvas id="ch-proc-input"></canvas></div>
+        <div style="margin-top:10px;display:flex;gap:8px"><button class="btn" onclick="toggleProcInputPast()">Show Past Performance</button><button class="btn" onclick="toggleProcInputRegion()">Show Region-Wise</button></div>
+      </div>
+      <div class="chart-card" id="proc-input-past-wrap" style="display:none"><div class="chart-title">Input Metrics — Past Performance</div><div class="chart-wrap" style="height:280px"><canvas id="ch-proc-input-past"></canvas></div></div>
+      <div class="chart-card" id="proc-input-region-wrap" style="display:none"><div class="chart-title">Input Metrics — Region-Wise</div><div class="chart-wrap" style="height:280px"><canvas id="ch-proc-input-region"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">State Leaderboard — Process</div><div id="lb-process"></div></div>
+    </div>
+
+    <!-- INITIATIVE TRACKER: CHANNEL METRICS -->
+    <div class="section" id="sec-channel">
+      <div style="font-size:14px;font-weight:700;color:var(--g700);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px">Channel Revival and Activation (for prime degrowing and inactive channels)</div>
+      <div class="info-banner" id="chan-banner"></div>
+      <div class="kpi-strip" id="chan-kpis"></div>
+      <div class="grid-2">
+        <div class="chart-card"><div class="chart-title">Logins by Region</div><div class="chart-wrap"><canvas id="ch-chan-log"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">Disbursement by Region</div><div class="chart-wrap"><canvas id="ch-chan-disb"></canvas></div></div>
+      </div>
+      <div style="font-size:14px;font-weight:700;color:var(--g700);margin:24px 0 12px;text-transform:uppercase;letter-spacing:.5px;border-top:2px solid var(--g200);padding-top:20px">Channel Onboarding Drive</div>
+      <div class="grid-2">
+        <div class="chart-card"><div class="chart-title">New HCV — SS</div><div class="chart-wrap"><canvas id="ch-onb1"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">New HCV — DSA</div><div class="chart-wrap"><canvas id="ch-onb2"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">New ILMSCV — DDSA</div><div class="chart-wrap"><canvas id="ch-onb3"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">New ILMSCV — DSA</div><div class="chart-wrap"><canvas id="ch-onb4"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+// --- SEED ---
+function sR(seed){let s=seed;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}}
+// --- CONSTANTS ---
+const VERTS=["New HCV","New ILMSCV","New OOEM","Used CV"];
+const COLL_VERTS=["Bkt 1-3 (LT)","Bkt 1-3 (ST)","Bkt 4+ GNPA"];
+const PMAP={"New HCV":["HCV","UV Refinance (strategic)"],"New ILMSCV":["ICV","LCV","MCV","SCV"],"New OOEM":["HCV","ILMSCV"],"Used CV":["UV Ref MHCV","UV Ref Non-MHCV","UV Rep MHCV","UV Rep Non-MHCV"]};
+const REGIONS=["North","South","East","West","Central"];
+const SMAP={North:["Delhi","Haryana","Punjab","UP","Rajasthan"],South:["Karnataka","Tamil Nadu","Kerala","Telangana","AP"],East:["West Bengal","Bihar","Odisha","Jharkhand","Assam"],West:["Maharashtra","Gujarat","Goa","MP","Chhattisgarh"],Central:["UP Central","MP Central","Bihar Central","Jharkhand Central","Rajasthan Central"]};
+const BMAP={};Object.entries(SMAP).forEach(([r,ss])=>ss.forEach(s=>{BMAP[s]=[s+" Br-1",s+" Br-2",s+" Br-3"]}));
+const ALLST=Object.values(SMAP).flat(),ALLBR=Object.values(BMAP).flat();
+const MONTHS=["Oct","Nov","Dec","Jan","Feb","Mar"],DAYS=["Mon","Tue","Wed","Thu","Fri","Sat"];
+const ROLES=["ZSM","RSM","ASM","SM"],NAMES=["Rajesh Kumar","Priya Sharma","Ankit Verma","Neha Gupta","Suresh Patel","Deepa Nair","Amit Singh","Kavita Reddy"];
+const CHANNELS=["DSA Alpha","DSA Beta","DSA Gamma","Connector Plus","Connector Prime","Digital Lead","OEM Tie-Up","Fleet Direct","Broker Net","Agent Hub"];
+const TAT_STAGES=["Sales Login","CPA","RCU","Credit First Decision","Credit 1st to Final","RCU to FI","PSD Sales","OPS"];
+const INPUT_METRICS=["Login FTR %","FTR % at RCU","FTR % at Credit","% FI Pre-Login","% FI Pre-RCU"];
+const YIELD_PRODUCTS=["New TATA SCV","New TATA ILMCV","New TATA HCV","New OOEM ILSCV","New OOEM MHCV","Used Ref ILSCV","Used Ref MHCV","Used Rep ILSCV","Used Rep MHCV"];
+const YIELD_SEGS=["FTU","Sub-retail","Retail","Strategic","Super-strategic"];
+const VERT_YIELD_MAP={"New HCV":["New TATA HCV"],"New ILMSCV":["New TATA SCV","New TATA ILMCV"],"New OOEM":["New OOEM ILSCV","New OOEM MHCV"],"Used CV":["Used Ref ILSCV","Used Ref MHCV","Used Rep ILSCV","Used Rep MHCV"]};
+
+// --- STATE ---
+let F={vertical:"All",product:"All",region:"All",state:"All",branch:"All",dateRange:"MTD"};
+let curSec="motor",curTop="motor",salesTab="CRE",tatView="Overall",dvrMode="overall",procSeg="Overall",teamMode="sales",processSub="sales";
+let charts={};
+function dC(k){if(charts[k]){charts[k].destroy();delete charts[k]}}
+function seed(){return(F.vertical||"A").charCodeAt(0)*131+(F.region||"N").charCodeAt(0)*17+(F.state||"D").charCodeAt(0)*7+(F.dateRange||"M").length*53+(F.branch||"X").charCodeAt(0)*3+(F.product||"A").charCodeAt(0)*11+99}
+function R(){return sR(seed())}
+
+// --- HELPERS ---
+function makeKPI(l,v,s,c){return`<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-value" style="color:${c||'var(--g900)'}">${v}</div>${s?`<div class="kpi-sub">${s}</div>`:''}</div>`}
+function badge(t,c){return`<span class="badge badge-${c}">${t}</span>`}
+function pctC(p){return p>=90?'var(--green)':p>=60?'var(--amber)':'var(--red)'}
+function pctCls(p){return p>=80?'green':p>=60?'amber':'red'}
+function barLabels(){const v=F.vertical;if(v==='All')return["Overall","New HCV","New ILMSCV","New OOEM","Used CV"];return["Overall - "+v,...(PMAP[v]||[])]}
+
+// --- CHART DEFAULTS (show values on all charts) ---
+const valPlugin={id:'valLabels',afterDatasetsDraw(chart){
+  if(chart.options.plugins?.valLabels===false)return;
+  if(chart.config.type==='doughnut'||chart.config.type==='pie')return;
+  const ctx=chart.ctx;
+  chart.data.datasets.forEach((ds,di)=>{
+    if(ds.type==='line'&&chart.config.type==='bar')return;
+    if(ds.type==='scatter')return;
+    const meta=chart.getDatasetMeta(di);if(meta.hidden)return;
+    meta.data.forEach((el,i)=>{
+      let v=ds.data[i];if(v===undefined||v===null)return;
+      if(typeof v==='object')v=v.y;
+      ctx.save();ctx.font='bold 10px DM Sans';ctx.textAlign='center';ctx.fillStyle='#334155';
+      if(chart.options.indexAxis==='y'){ctx.textBaseline='middle';ctx.fillText(v,el.x+22,el.y)}
+      else{ctx.textBaseline='bottom';ctx.fillText(v,el.x,el.y-4)}
+      ctx.restore();
+    });
+  });
+}};
+const piePlugin={id:'pieLabels',afterDraw(chart){
+  if(chart.config.type!=='doughnut')return;
+  const ctx=chart.ctx;
+  chart.data.datasets.forEach((ds,di)=>{const meta=chart.getDatasetMeta(di);meta.data.forEach((el,i)=>{
+    const d=ds.data[i];if(!d||d<3)return;
+    const mid=el.startAngle+(el.endAngle-el.startAngle)/2;
+    const r2=(el.innerRadius+el.outerRadius)/2;
+    const x=el.x+Math.cos(mid)*r2;
+    const y=el.y+Math.sin(mid)*r2;
+    ctx.save();ctx.fillStyle='#fff';ctx.font='bold 12px DM Sans';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(d+'%',x,y);ctx.restore();
+  })});
+}};
+Chart.register(valPlugin,piePlugin);
+// Minimal annotation plugin for reference lines
+Chart.register({id:'annotation',afterDraw(chart){const anns=chart.options?.plugins?.annotation?.annotations;if(!anns)return;Object.values(anns).forEach(a=>{if(a.type==='line'&&a.yMin!==undefined){const ctx=chart.ctx,yS=chart.scales.y,xS=chart.scales.x;const y=yS.getPixelForValue(a.yMin);ctx.save();ctx.beginPath();ctx.setLineDash(a.borderDash||[]);ctx.moveTo(xS.left,y);ctx.lineTo(xS.right,y);ctx.strokeStyle=a.borderColor||'red';ctx.lineWidth=a.borderWidth||1;ctx.stroke();if(a.label?.display){ctx.font=(a.label.font?.size||10)+'px DM Sans';ctx.fillStyle=a.label.color||'red';ctx.fillText(a.label.content||'',xS.right-80,y-5)}ctx.restore()}})}});
+
+// --- FILTERS ---
+function onFilter(){
+  const v=document.getElementById('f-vertical').value,p=document.getElementById('f-product').value;
+  const rg=document.getElementById('f-region').value,st=document.getElementById('f-state').value,br=document.getElementById('f-branch').value;
+  if(F.region!==rg){F.region=rg;popSt(rg);F.state="All";F.branch="All"}
+  if(F.state!==st){F.state=st;popBr(st);F.branch="All"}
+  F.vertical=v;F.product=p;F.region=rg;F.state=document.getElementById('f-state').value;F.branch=document.getElementById('f-branch').value;
+  hlF();renderAll();
+}
+function popSt(r){const s=document.getElementById('f-state');s.innerHTML='<option value="All">All States</option>';(r!=="All"?SMAP[r]||[]:ALLST).forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;s.appendChild(o)});document.getElementById('f-branch').innerHTML='<option value="All">All Branches</option>'}
+function popBr(st){const s=document.getElementById('f-branch');s.innerHTML='<option value="All">All Branches</option>';(st!=="All"?BMAP[st]||[]:ALLBR).forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;s.appendChild(o)})}
+function hlF(){['f-vertical','f-product','f-region','f-state','f-branch'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.toggle('active-filter',e.value!=='All')});const d=document.getElementById('date-btn');if(d)d.classList.toggle('active-filter',F.dateRange!=='MTD')}
+function resetFilters(){F={vertical:"All",product:"All",region:"All",state:"All",branch:"All",dateRange:"MTD"};document.getElementById('f-vertical').value="All";document.getElementById('f-product').value="All";document.getElementById('f-region').value="All";popSt("All");popBr("All");document.getElementById('date-btn').textContent="📅 MTD";hlF();renderAll()}
+function toggleDP(){const d=document.getElementById('date-dd');d.style.display=d.style.display==='none'?'block':'none'}
+function setDate(v){F.dateRange=v;document.getElementById('date-btn').textContent='📅 '+v;document.getElementById('date-dd').style.display='none';hlF();renderAll()}
+document.addEventListener('click',e=>{if(!e.target.closest('.date-picker-wrap'))document.getElementById('date-dd').style.display='none'});
+
+// --- NAV ---
+function toggleSec(el){el.classList.toggle('open');const body=el.nextElementSibling;if(body)body.classList.toggle('open')}
+function switchTopLevel(l){curTop=l;document.getElementById('ng-motor').classList.toggle('active',l==='motor');document.getElementById('ng-team').classList.toggle('active',l==='team');document.getElementById('ng-perf').classList.toggle('active',l==='performance');document.getElementById('perf-items').style.display=l==='performance'?'block':'none';if(l==='motor')switchSection('motor');else if(l==='team')switchSection('team');else switchSection('sales')}
+function switchSection(s){curSec=s;document.querySelectorAll('.section').forEach(e=>e.classList.remove('active'));const el=document.getElementById('sec-'+s);if(el)el.classList.add('active');document.querySelectorAll('.nav-item').forEach(e=>e.classList.toggle('active',e.dataset.section===s));const T={motor:"Motor Finance Review",team:"Review My Team",sales:"Sales Input Metrics",process:"Process Metrics",channel:"Channel Metrics"};document.getElementById('section-title').textContent=T[s]||s;renderAll()}
+function renderAll(){if(curSec==='motor')renderMotor();else if(curSec==='team')renderTeam();else if(curSec==='sales')renderSales();else if(curSec==='process')renderProcess();else if(curSec==='channel')renderChannel()}
+
+// --- MOTOR FINANCE RENDER ---
+function renderMotor(){const r=R();renderDisb(r);renderPies(r);renderCustMix(r);renderUsedMix(r);renderBranchCat(r);renderYield(r);renderYieldMatrix(r);renderROA(r);renderOps(r);renderRisk(r)}
+
+function renderDisb(r){
+  const bl=barLabels();const act=bl.map((_,i)=>i===0?+(250+r()*350).toFixed(0):+(50+r()*150).toFixed(0));const bud=bl.map((_,i)=>i===0?+(280+r()*300).toFixed(0):+(60+r()*140).toFixed(0));
+  const actLabels=act.map((a,i)=>{const p=Math.round(a/bud[i]*100);return'\u20B9'+a+' Cr ('+p+'%)'});
+  dC('mfDisb');charts.mfDisb=new Chart(document.getElementById('ch-mf-disb'),{type:'bar',data:{labels:bl,datasets:[{label:'Actual',data:act,backgroundColor:'#2563eb',borderRadius:4},{label:'Budget',data:bud,backgroundColor:'#bfdbfe',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{position:'bottom',labels:{font:{size:11}}},valLabels:false},scales:{x:{ticks:{font:{size:10}},title:{display:true,text:'INR Cr',font:{size:10}}},y:{ticks:{font:{size:10}}}}}});
+  // Custom labels with % achievement on actual bars
+  charts.mfDisb.options.animation={onComplete:function(){const ch=charts.mfDisb;if(!ch)return;const ctx=ch.ctx;const meta=ch.getDatasetMeta(0);meta.data.forEach((el,i)=>{ctx.save();ctx.font='bold 10px DM Sans';ctx.fillStyle='#1e3a8a';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(actLabels[i],el.x+6,el.y);ctx.restore()});const meta2=ch.getDatasetMeta(1);meta2.data.forEach((el,i)=>{ctx.save();ctx.font='10px DM Sans';ctx.fillStyle='#64748b';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('\u20B9'+bud[i]+' Cr',el.x+6,el.y);ctx.restore()})}};
+  // Yield
+  const ybl=barLabels();const yA=ybl.map((_,i)=>+(i===0?14+r()*4:13+r()*5).toFixed(2));const yB=ybl.map((_,i)=>+(i===0?14.5+r()*3:13.5+r()*4.5).toFixed(2));
+  dC('mfYield');charts.mfYield=new Chart(document.getElementById('ch-mf-yield'),{type:'bar',data:{labels:ybl,datasets:[{label:'Actual',data:yA,backgroundColor:'#2563eb',borderRadius:4},{label:'Budget',data:yB,backgroundColor:'#bfdbfe',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},scales:{x:{ticks:{font:{size:10},callback:v=>v+'%'},title:{display:true,text:'Yield %',font:{size:10}}},y:{ticks:{font:{size:10}}}}}});
+}
+
+function renderPies(r){
+  const mk=(id,lbs,d,cl)=>{dC(id);const s=d.reduce((a,b)=>a+b,0);const n=d.map(v=>Math.round(v/s*100));n[0]+=100-n.reduce((a,b)=>a+b,0);charts[id]=new Chart(document.getElementById(id),{type:'doughnut',data:{labels:lbs,datasets:[{data:n,backgroundColor:cl,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'38%',plugins:{legend:{position:'bottom',labels:{font:{size:9},usePointStyle:true}}}}})};
+  const b1=['#1e40af','#93c5fd'],b2=['#1d4ed8','#7dd3fc'],b3=['#2563eb','#a5b4fc'],b4=['#1e3a8a','#60a5fa'],b5=['#0c4a6e','#38bdf8'];
+  const p1=Math.round(35+r()*20);mk('ch-pm1a',['New CV','Used CV'],[p1,100-p1],b1);mk('ch-pm1b',['New CV','Used CV'],[Math.round(p1+r()*10-5),100-Math.round(p1+r()*10-5)],b1);
+  const p2=Math.round(40+r()*25);mk('ch-pm2a',['MHCV','ILSCV'],[p2,100-p2],b2);mk('ch-pm2b',['MHCV','ILSCV'],[Math.round(p2+r()*8-4),100-Math.round(p2+r()*8-4)],b2);
+  const p3=Math.round(50+r()*25);mk('ch-pm3a',['New Tata','Non-Tata'],[p3,100-p3],b3);mk('ch-pm3b',['New Tata','Non-Tata'],[Math.round(p3+r()*12-6),100-Math.round(p3+r()*12-6)],b3);
+  const p4=Math.round(45+r()*20);mk('ch-pm4a',['New CV ILSCV','New CV MHCV'],[p4,100-p4],b4);mk('ch-pm4b',['New CV ILSCV','New CV MHCV'],[Math.round(p4+r()*10-5),100-Math.round(p4+r()*10-5)],b4);
+  const p5=Math.round(42+r()*22);mk('ch-pm5a',['Used CV ILSCV','Used CV MHCV'],[p5,100-p5],b5);mk('ch-pm5b',['Used CV ILSCV','Used CV MHCV'],[Math.round(p5+r()*10-5),100-Math.round(p5+r()*10-5)],b5);
+}
+
+function renderCustMix(r){
+  const bs=['#1e3a8a','#2563eb','#60a5fa','#bfdbfe'];const f=Math.round(15+r()*10),s=Math.round(20+r()*15),rt=Math.round(30+r()*15),st=100-f-s-rt;
+  const f2=Math.round(12+r()*12),s2=Math.round(22+r()*12),rt2=Math.round(28+r()*18),st2=100-f2-s2-rt2;
+  dC('mfCust');charts.mfCust=new Chart(document.getElementById('ch-mf-cust'),{type:'bar',data:{labels:['Actual','Budget'],datasets:[{label:'FTU',data:[f,f2],backgroundColor:bs[0]},{label:'Sub-Retail',data:[s,s2],backgroundColor:bs[1]},{label:'Retail',data:[rt,rt2],backgroundColor:bs[2]},{label:'Strategic',data:[st,st2],backgroundColor:bs[3]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}},valLabels:false},scales:{x:{stacked:true,ticks:{font:{size:11}}},y:{stacked:true,max:100,ticks:{callback:v=>v+'%',font:{size:10}}}}}});
+  charts.mfCust.options.animation={onComplete:function(){const ch=charts.mfCust;if(!ch)return;const ctx=ch.ctx;ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((el,i)=>{const v=ds.data[i];if(!v||v<4)return;ctx.save();ctx.fillStyle=di>=2?'#1e3a8a':'#fff';ctx.font='bold 11px DM Sans';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(v+'%',el.x,el.y);ctx.restore()})})}};
+}
+function renderUsedMix(r){
+  const rp=Math.round(45+r()*20),rf=100-rp,rp2=Math.round(40+r()*25),rf2=100-rp2;
+  dC('mfUsed');charts.mfUsed=new Chart(document.getElementById('ch-mf-used'),{type:'bar',data:{labels:['Actual','Budget'],datasets:[{label:'Repurchase',data:[rp,rp2],backgroundColor:'#1e40af'},{label:'Refinance',data:[rf,rf2],backgroundColor:'#93c5fd'}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{position:'bottom',labels:{font:{size:10}}},valLabels:false},scales:{x:{stacked:true,max:100,ticks:{callback:v=>v+'%',font:{size:10}}},y:{stacked:true,ticks:{font:{size:11}}}}}});
+  charts.mfUsed.options.animation={onComplete:function(){const ch=charts.mfUsed;if(!ch)return;const ctx=ch.ctx;ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((el,i)=>{const v=ds.data[i];if(!v||v<6)return;ctx.save();ctx.fillStyle=di===0?'#fff':'#1e3a8a';ctx.font='bold 11px DM Sans';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(v+'%',el.x,el.y);ctx.restore()})})}};
+}
+
+function renderBranchCat(r){
+  const cats=["A","B","C","D","E"],tots=[0,0,0,0,0],bTots=[0,0,0,0,0];
+  const rows=cats.map(c=>{const v=[+(10+r()*25).toFixed(1),...VERTS.map(()=>+(8+r()*28).toFixed(1))];const b=[+(10+r()*25).toFixed(1),...VERTS.map(()=>+(8+r()*28).toFixed(1))];v.forEach((x,i)=>tots[i]+=+x);b.forEach((x,i)=>bTots[i]+=+x);return{c,v,b}});
+  rows.forEach(ro=>{ro.v=ro.v.map((x,i)=>+(x/tots[i]*100).toFixed(1));ro.b=ro.b.map((x,i)=>+(x/bTots[i]*100).toFixed(1))});
+  let h=`<thead><tr><th>Category</th><th style="text-align:right">Overall %</th>${VERTS.map(v=>`<th style="text-align:right">${v} %</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach(ro=>{h+=`<tr><td style="font-weight:600">Cat ${ro.c}</td>${ro.v.map((x,i)=>{const d=(x-ro.b[i]).toFixed(1);const ds=+d>=0?'+'+d:d;return`<td style="text-align:right">${x}% <i style="font-size:10px;color:var(--g400)">(${ds}%)</i></td>`}).join('')}</tr>`});
+  h+=`<tr style="font-weight:800;background:var(--g50);border-top:2px solid var(--g200)"><td>Total</td>${rows[0].v.map(()=>`<td style="text-align:right">100.0%</td>`).join('')}</tr></tbody>`;
+  document.getElementById('tbl-branch-cat').innerHTML=h;
+}
+
+function renderYieldMatrix(r){
+  let h=`<thead><tr><th>Product</th>${YIELD_SEGS.map(s=>`<th style="text-align:center">${s}</th>`).join('')}</tr></thead><tbody>`;
+  YIELD_PRODUCTS.forEach(p=>{h+=`<tr><td style="font-weight:600;white-space:nowrap">${p}</td>`;YIELD_SEGS.forEach(()=>{const act=+(12+r()*4).toFixed(2);const bud=+(12.5+r()*3).toFixed(2);const d=(act-bud).toFixed(2);const col=+d>=0?'var(--green)':'var(--red)';const ds=+d>=0?'+'+d:d;h+=`<td style="text-align:center">${act} <i style="font-size:10px;color:${col}">(${ds})</i></td>`});h+='</tr>'});
+  h+='</tbody>';document.getElementById('tbl-yield-matrix').innerHTML=h;
+}
+
+function renderYield(r){/* yield chart rendered inside renderDisb */}
+
+function renderROA(r){
+  const yA=+(14+r()*4).toFixed(2),yB=+(14.5+r()*3).toFixed(2),cA=+(7+r()*2).toFixed(2),cB=+(6.5+r()*2).toFixed(2);
+  const nA=+(yA-cA).toFixed(2),nB=+(yB-cB).toFixed(2),fA=+(0.3+r()*0.5).toFixed(2),fB=+(0.4+r()*0.4).toFixed(2);
+  const oA=+(1.5+r()*1).toFixed(2),oB=+(1.2+r()*1).toFixed(2),ccA=+(0.8+r()*1.2).toFixed(2),ccB=+(0.5+r()*1).toFixed(2);
+  const pbtA=+(nA+ +fA- +oA- +ccA).toFixed(2),pbtB=+(nB+ +fB- +oB- +ccB).toFixed(2);
+  const taxA=+(pbtA*0.25).toFixed(2),taxB=+(pbtB*0.25).toFixed(2);
+  const patA=+(pbtA-taxA).toFixed(2),patB=+(pbtB-taxB).toFixed(2);
+  const rows=[{p:'Yield',a:yA,b:yB,g:'h'},{p:'(-) Cost of Funds',a:cA,b:cB,g:'l'},{p:'NIM',a:nA,b:nB,g:'h',hl:1},{p:'(+) Fee Income',a:fA,b:fB,g:'h'},{p:'(-) Opex',a:oA,b:oB,g:'l'},{p:'(-) Credit Cost',a:ccA,b:ccB,g:'l'},{p:'ROA (PBT)',a:pbtA,b:pbtB,g:'h',hl:1},{p:'(-) Tax',a:taxA,b:taxB,g:'l'},{p:'ROA (PAT)',a:patA,b:patB,g:'h',hl:1,bold:1}];
+  const dc=(a,b,g)=>{const d=a-b;return g==='h'?(d>=0?'var(--green)':'var(--red)'):(d<=0?'var(--green)':'var(--red)')};
+  const hs='background:#0f1a2e;color:#fff;padding:12px;font-weight:700;font-size:11px';
+  let h=`<thead><tr><th style="${hs}">Particulars</th><th style="${hs};text-align:right">Actual (%)</th><th style="${hs};text-align:right">Budget (%)</th><th style="${hs};text-align:right">Delta</th></tr></thead><tbody>`;
+  rows.forEach(ro=>{const d=(+ro.a- +ro.b).toFixed(2);const ds=+d>=0?'+'+d:d;const bg=ro.hl?'background:rgba(59,130,246,.04)':'';const fw=ro.bold?'font-weight:800':'';h+=`<tr style="${bg}"><td style="${fw};padding:12px">${ro.p}</td><td style="text-align:right;padding:12px;${fw}">${ro.a}%</td><td style="text-align:right;padding:12px">${ro.b}%</td><td style="text-align:right;padding:12px;color:${dc(+ro.a,+ro.b,ro.g)};font-weight:700">${ds}%</td></tr>`});
+  h+='</tbody>';document.getElementById('tbl-roa').innerHTML=h;
+  // Vertical-wise
+  const r2=sR(seed()+7);
+  let vh=`<thead><tr><th style="${hs}">Particulars</th>${VERTS.map(v=>`<th colspan="3" style="${hs};text-align:center">${v}</th>`).join('')}</tr><tr><th style="background:#1e293b;color:#94a3b8;padding:8px;font-size:9px"></th>${VERTS.map(()=>`<th style="background:#1e293b;color:#94a3b8;padding:8px;text-align:right;font-size:9px">Actual</th><th style="background:#1e293b;color:#94a3b8;padding:8px;text-align:right;font-size:9px">Budget</th><th style="background:#1e293b;color:#94a3b8;padding:8px;text-align:right;font-size:9px">Delta</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach(ro=>{const bg=ro.hl?'background:rgba(59,130,246,.04)':'';const fw=ro.bold?'font-weight:800':'';vh+=`<tr style="${bg}"><td style="${fw};padding:10px">${ro.p}</td>`;VERTS.forEach(()=>{const a=+(+ro.a+r2()*2-1).toFixed(2),b=+(+ro.b+r2()*1.5-.75).toFixed(2),d=(a-b).toFixed(2),ds=+d>=0?'+'+d:d;vh+=`<td style="text-align:right;padding:10px;${fw}">${a}%</td><td style="text-align:right;padding:10px">${b}%</td><td style="text-align:right;padding:10px;color:${dc(a,b,ro.g)};font-weight:600">${ds}%</td>`});vh+='</tr>'});
+  vh+='</tbody>';document.getElementById('tbl-roa-v').innerHTML=vh;
+}
+let roaOpen=false;function toggleROA(){roaOpen=!roaOpen;document.getElementById('roa-vert-wrap').style.display=roaOpen?'block':'none';document.getElementById('roa-toggle').textContent=roaOpen?'Hide Vertical-wise':'Show Vertical-wise'}
+
+function renderOps(r){
+  // Sales prod
+  const sa=VERTS.map(()=>+(8+r()*22).toFixed(1)),sb=VERTS.map(()=>+(10+r()*18).toFixed(1));
+  dC('sp');charts.sp=new Chart(document.getElementById('ch-sp'),{type:'bar',data:{labels:VERTS,datasets:[{label:'Actual',data:sa,backgroundColor:'#2563eb',borderRadius:4},{label:'Budget',data:sb,backgroundColor:'#bfdbfe',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{position:'bottom',labels:{font:{size:9}}}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:9}}}}}});
+  // Credit prod (single bar)
+  const ca=[+(12+r()*15).toFixed(1)],cb=[+(14+r()*10).toFixed(1)];
+  dC('cp');charts.cp=new Chart(document.getElementById('ch-cp'),{type:'bar',data:{labels:['Credit'],datasets:[{label:'Actual',data:ca,backgroundColor:'#1d4ed8',borderRadius:4},{label:'Budget',data:cb,backgroundColor:'#93c5fd',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:9}}}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:9}}}}}});
+  // Collections
+  const cla=COLL_VERTS.map(()=>+(5+r()*15).toFixed(1)),clb=COLL_VERTS.map(()=>+(6+r()*12).toFixed(1));
+  dC('colp');charts.colp=new Chart(document.getElementById('ch-colp'),{type:'bar',data:{labels:COLL_VERTS,datasets:[{label:'Actual',data:cla,backgroundColor:'#22c55e',borderRadius:4},{label:'Budget',data:clb,backgroundColor:'#bbf7d0',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{position:'bottom',labels:{font:{size:9}}}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:8}}}}}});
+  // TAT
+  renderTAT(r);
+  // LOS
+  const losP=Math.floor(55+r()*40);const losCol=losP>=80?'var(--green)':losP>=60?'var(--amber)':'var(--red)';
+  document.getElementById('los-kpi').innerHTML=`<div style="width:120px;height:120px;border-radius:60px;border:8px solid ${losCol};display:flex;align-items:center;justify-content:center;margin:0 auto"><div><div style="font-size:28px;font-weight:800;color:${losCol}">${losP}%</div><div style="font-size:10px;color:var(--g400)">on New LOS</div></div></div>`;
+  // DVR
+  renderDVR(r);
+}
+
+function renderTAT(r){
+  const r2=sR(seed()+tatView.charCodeAt(0)*3);
+  const stages=["Lead-Login","Login-Sanction","Sanction-Disbursal"];
+  const sp=stages.map(()=>+(25+r2()*50).toFixed(0));
+  const sc=stages.map((_,i)=>+(Math.max(15,+sp[i]*(.6+r2()*.35))).toFixed(0));
+  const st=stages.map((_,i)=>+(Math.max(8,Math.min(+sc[i],+sp[i])*(.4+r2()*.3))).toFixed(0));
+  const tP=sp.reduce((a,b)=>a+ +b,0),tC=sc.reduce((a,b)=>a+ +b,0),tT=st.reduce((a,b)=>a+ +b,0);
+  const tc={c:'#5eead4',p:'#0f766e',t:'#94a3b8'};
+  dC('tatM');charts.tatM=new Chart(document.getElementById('ch-tat-main'),{type:'bar',data:{labels:['Lead-Disbursal'],datasets:[{label:'Previous',data:[tP],backgroundColor:tc.p,borderRadius:4},{label:'Current',data:[tC],backgroundColor:tc.c,borderRadius:4},{label:'Target',data:[tT],backgroundColor:tc.t,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10}}},y:{title:{display:true,text:'Hours',font:{size:10}},ticks:{font:{size:10}}}}}});
+  stages.forEach((s,idx)=>{const k='tatS'+(idx+1);dC(k);charts[k]=new Chart(document.getElementById('ch-tat-s'+(idx+1)),{type:'bar',data:{labels:['Prev','Curr','Target'],datasets:[{data:[+sp[idx],+sc[idx],+st[idx]],backgroundColor:[tc.p,tc.c,tc.t],borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:8}}},y:{display:false}}}})});
+}
+function setTAT(v){tatView=v;document.querySelectorAll('#tat-tabs .tab-btn').forEach(e=>e.classList.toggle('active',e.textContent===v));renderTAT(R())}
+
+function renderDVR(r){
+  const mk=(l,s,p)=>{const d=s-p;const u=d>=0;return`<div style="flex:1;background:var(--g50);border-radius:8px;padding:14px;text-align:center;min-width:120px"><div style="font-size:10px;color:var(--g500);font-weight:600;text-transform:uppercase;margin-bottom:6px">${l}</div><div style="font-size:24px;font-weight:800;color:${s>=70?'var(--green)':s>=50?'var(--amber)':'var(--red)'}">${s}%</div><div style="font-size:11px;margin-top:4px;color:${u?'var(--green)':'var(--red)'}">vs ${p}% prev ${u?'↑':'↓'} ${Math.abs(d)}pp</div></div>`};
+  let h='';
+  if(dvrMode==='overall'){const r3=sR(seed()+77);h=`<div style="display:flex;gap:12px;margin-top:12px">${mk('Overall CRE Visit %',Math.floor(40+r3()*55),Math.floor(35+r3()*50))}${mk('Overall SM Visit %',Math.floor(30+r3()*60),Math.floor(25+r3()*55))}</div>`}
+  else{h='<div style="margin-top:12px">';VERTS.forEach((v,vi)=>{const r3=sR(seed()+vi*13+7);h+=`<div style="margin-bottom:10px"><div style="font-size:11px;font-weight:700;color:var(--g600);margin-bottom:6px">${v}</div><div style="display:flex;gap:8px">${mk('CRE %',Math.floor(40+r3()*55),Math.floor(35+r3()*50))}${mk('SM %',Math.floor(30+r3()*60),Math.floor(25+r3()*55))}</div></div>`});h+='</div>'}
+  document.getElementById('dvr-content').innerHTML=h;
+}
+function setDVR(m){dvrMode=m;document.querySelectorAll('#dvr-tabs .tab-btn').forEach(e=>e.classList.toggle('active',e.textContent.toLowerCase()===m));renderDVR(R())}
+
+function renderRisk(r){
+  const ga=+(1.5+r()*3).toFixed(2);const gv=VERTS.map(()=>+(1+r()*4).toFixed(2));const gc=v=>v<=2?'var(--green)':v<=3.5?'var(--amber)':'var(--red)';
+  let h=makeKPI('Overall GNPA',ga+'%',null,gc(ga));gv.forEach((v,i)=>{h+=makeKPI(VERTS[i]+' GNPA',v+'%',null,gc(v))});
+  document.getElementById('gnpa-kpis').innerHTML=h;
+  // Risk triggers
+  const prods=[{n:'SCV',g:'New CV'},{n:'ILCV',g:'New CV'},{n:'MHCV',g:'New CV'},{n:'New CV (Agg)',g:'New CV',a:1},{n:'UV Ref MHCV',g:'Used CV'},{n:'UV Ref Non MHCV',g:'Used CV'},{n:'UV Rep MHCV',g:'Used CV'},{n:'UV Rep Non MHCV',g:'Used CV'},{n:'Used CV (Agg)',g:'Used CV',a:1}];
+  const bgs=['rgba(59,130,246,.06)','rgba(139,92,246,.06)','rgba(236,72,153,.06)'];
+  let rh=`<thead><tr><th rowspan="2" style="min-width:120px">Product</th><th rowspan="2" style="text-align:right">Book %</th><th rowspan="2" style="text-align:right">Disb Mix %</th><th colspan="3" style="text-align:center;background:${bgs[0]}">30+ at 3 MOB</th><th colspan="3" style="text-align:center;background:${bgs[1]}">30+ at 6 MOB</th><th colspan="3" style="text-align:center;background:${bgs[2]}">90+ at 12 MOB</th></tr><tr>${bgs.map(bg=>`<th style="text-align:right;font-size:9px;background:${bg}">Trig</th><th style="text-align:right;font-size:9px;background:${bg}">6M Avg</th><th style="text-align:right;font-size:9px;background:${bg}">Actual</th>`).join('')}</tr></thead><tbody>`;
+  let lg='';prods.forEach(p=>{if(p.g!==lg){rh+=`<tr><td colspan="12" style="padding:8px 12px;font-weight:800;font-size:11px;background:var(--g50);color:var(--g600);text-transform:uppercase">${p.g}</td></tr>`;lg=p.g}
+  const bk=+(3+r()*18).toFixed(1),dm=+(2+r()*15).toFixed(1);
+  const mc=()=>{const t=+(1+r()*4).toFixed(1),av=+(t*(.5+r()*.8)).toFixed(1),ac=+(t*(.4+r()*1)).toFixed(1);return`<td style="text-align:right;padding:8px 10px;color:var(--g500)">${t}%</td><td style="text-align:right;padding:8px 10px;color:${av<=t?'var(--green)':'var(--red)'};font-weight:600">${av}%</td><td style="text-align:right;padding:8px 10px;color:${ac<=t?'var(--green)':'var(--red)'};font-weight:700">${ac}%</td>`};
+  rh+=`<tr style="${p.a?'background:rgba(59,130,246,.03);font-weight:700':''}"><td style="padding:8px 12px;${p.a?'font-weight:700':'padding-left:24px'}">${p.n}</td><td style="text-align:right;padding:8px 10px">${bk}%</td><td style="text-align:right;padding:8px 10px">${dm}%</td>${mc()}${mc()}${mc()}</tr>`});
+  rh+='</tbody>';document.getElementById('tbl-risk').innerHTML=rh;
+}
+
+// --- TEAM ---
+let teamRC=null;
+function setTeamMode(m){teamMode=m;document.querySelectorAll('#team-mode-tabs .team-mode-btn').forEach((e,i)=>e.classList.toggle('active',i===(m==='sales'?0:1)));document.getElementById('team-sales-view').style.display=m==='sales'?'block':'none';document.getElementById('team-process-view').style.display=m==='process'?'block':'none';document.getElementById('team-report-card').style.display='none';if(m==='process')renderProcessTeam();else renderTeam()}
+function setProcessSub(s){processSub=s;document.getElementById('tp-sales-btn').classList.toggle('active',s==='sales');document.getElementById('tp-credit-btn').classList.toggle('active',s==='credit');renderProcessTeam()}
+
+function genTeam(){const r=R();return ROLES.flatMap(role=>[0,1].map(()=>{const eid='E'+role[0]+(1000+Math.floor(r()*9000));const vt=VERTS[Math.floor(r()*4)];const lmsd=()=>+(r()*30).toFixed(1);
+  return{vt,role,eid,name:NAMES[Math.floor(r()*8)],creProd:+(2+r()*8).toFixed(1),prod90:+(1+r()*6).toFixed(1),lmDisb:+(5+r()*30).toFixed(1),mtdLog:Math.floor(10+r()*60),mtdSanc:Math.floor(5+r()*40),mtdDisb:+(3+r()*25).toFixed(1),budget:{lmDisb:20,mtdLog:40,mtdSanc:25,mtdDisb:15,creProd:6,prod90:4},lmsd:{mtdLog:Math.floor(8+r()*55),mtdSanc:Math.floor(4+r()*35),mtdDisb:+(2+r()*22).toFixed(1)},
+  rc:{vaCRE:Math.floor(30+r()*70),taCRE:Math.floor(70+r()*30),p5:Math.floor(20+r()*80),t5:Math.floor(60+r()*40),vaSM:Math.floor(25+r()*75),taSM:Math.floor(60+r()*40),p2:Math.floor(30+r()*70),t2:Math.floor(50+r()*50),chAct:Math.floor(20+r()*80),tChAct:Math.floor(50+r()*50),chRev:Math.floor(10+r()*90),tChRev:Math.floor(40+r()*60),chOnb:Math.floor(15+r()*85),tChOnb:Math.floor(40+r()*60),tat:["Lead to Login","Credit 1st to Final","RCU to FI TAT","Final Lead to RO","STP Lead to Disb","Login FTR %","% FI Pre-Login","% FI Pre-RCU"].map(st=>({st,a:+(1+r()*10).toFixed(1),t:+(3+r()*8).toFixed(1)})),yield:+(10+r()*5).toFixed(2),budYield:12.5}
+}}));}
+
+function renderTeam(){
+  document.getElementById('team-report-card').style.display='none';document.getElementById('team-sales-view').style.display='block';
+  const members=genTeam().filter(m=>{if(F.vertical!=='All'&&m.vt!==F.vertical)return false;const rf=document.getElementById('f-team-role').value;if(rf!=='All'&&m.role!==rf)return false;const q=(document.getElementById('team-search').value||'').toLowerCase();if(q&&!m.eid.toLowerCase().includes(q)&&!m.name.toLowerCase().includes(q))return false;return true});
+  const pc=(v,b)=>{const p=(v/b)*100;return`style="text-align:center;color:${pctC(p)};font-weight:600"`};
+  const delta=(cur,prev)=>{if(!prev)return'';const d=((cur-prev)/prev*100).toFixed(1);const col=+d>=0?'var(--green)':'var(--red)';return` <i style="font-size:10px;color:${col}">(${+d>=0?'+':''}${d}%)</i>`};
+  let h=`<thead><tr><th rowspan="2">Vertical</th><th rowspan="2">Role</th><th rowspan="2">Emp ID</th><th rowspan="2">Name</th><th colspan="2" style="text-align:center;border-bottom:1px solid var(--g200)">Output</th><th colspan="4" style="text-align:center;border-bottom:1px solid var(--g200)">Performance</th><th rowspan="2"></th></tr><tr style="background:var(--g50)"><th style="text-align:center;font-size:9px">CRE Prod</th><th style="text-align:center;font-size:9px">&gt;90d CRE PROD</th><th style="text-align:center;font-size:9px">LM Disb (Cr)</th><th style="text-align:center;font-size:9px">MTD Login</th><th style="text-align:center;font-size:9px">MTD Sanc</th><th style="text-align:center;font-size:9px">MTD Disb (Cr)</th></tr></thead><tbody>`;
+  window._tf=members;
+  members.forEach((m,i)=>{h+=`<tr><td>${m.vt}</td><td style="font-weight:600">${m.role}</td><td style="font-family:monospace;font-size:11px">${m.eid}</td><td style="font-weight:600">${m.name}</td><td ${pc(m.creProd,m.budget.creProd)}>${m.creProd}</td><td ${pc(m.prod90,m.budget.prod90)}>${m.prod90}</td><td ${pc(m.lmDisb,m.budget.lmDisb)}>\u20B9${m.lmDisb}</td><td style="text-align:center">${m.mtdLog}${delta(m.mtdLog,m.lmsd.mtdLog)}</td><td style="text-align:center">${m.mtdSanc}${delta(m.mtdSanc,m.lmsd.mtdSanc)}</td><td style="text-align:center">\u20B9${m.mtdDisb}${delta(m.mtdDisb,m.lmsd.mtdDisb)}</td><td><button class="btn btn-primary" style="padding:5px 12px;font-size:11px" onclick="showRC(${i})">Review</button></td></tr>`});
+  h+='</tbody>';document.getElementById('tbl-team').innerHTML=h;
+}
+
+function showRC(idx){
+  const m=window._tf[idx];if(!m)return;document.getElementById('team-sales-view').style.display='none';const w=document.getElementById('team-report-card');w.style.display='block';const rc=m.rc;
+  const mc=(l,a,t)=>{const p=Math.round(a/t*100);const c=pctCls(p);return`<div class="rc-metric ${c}"><div style="font-size:10px;color:var(--g500);font-weight:600;text-transform:uppercase">${l}</div><div class="rc-metric-val" style="font-size:20px;font-weight:700;margin-top:4px">${a}% <span style="font-size:11px;color:var(--g400)">/ ${t}%</span></div></div>`};
+  const yDev=Math.abs(+rc.yield-rc.budYield);const yCol=yDev>=1?'red':yDev>=.5?'amber':'green';
+  // Yield matrix filtered by vertical
+  const vProds=VERT_YIELD_MAP[m.vt]||YIELD_PRODUCTS;
+  const r2=sR(seed()+idx*17);
+  let ymh=`<table><thead><tr><th>Product</th>${YIELD_SEGS.map(s=>`<th style="text-align:center">${s}</th>`).join('')}</tr></thead><tbody>`;
+  vProds.forEach(p=>{ymh+=`<tr><td style="font-weight:600;white-space:nowrap">${p}</td>`;YIELD_SEGS.forEach(()=>{const a=+(12+r2()*4).toFixed(2),b=+(12.5+r2()*3).toFixed(2),d=(a-b).toFixed(2),col=+d>=0?'var(--green)':'var(--red)';ymh+=`<td style="text-align:center">${a} <i style="font-size:10px;color:${col}">(${+d>=0?'+':''}${d})</i></td>`});ymh+='</tr>'});
+  ymh+='</tbody></table>';
+
+  w.innerHTML=`<button class="btn" onclick="backTeam()" style="margin-bottom:16px">\u2190 Back to Team</button>
+  <div class="rc-header"><div class="rc-avatar">${m.name[0]}</div><div><div style="font-weight:700;font-size:18px">${m.name}</div><div style="font-size:12px;color:var(--g500)">${m.role} | ${m.eid} | ${m.vt}</div></div></div>
+  <div style="font-size:13px;font-weight:700;color:var(--g700);margin-bottom:10px;text-transform:uppercase">1. Sales Input Metrics</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">${mc('MTD Visit (CREs)',rc.vaCRE,rc.taCRE)}${mc('% CREs \u22655/day',rc.p5,rc.t5)}${mc('MTD Visit (SMs)',rc.vaSM,rc.taSM)}${mc('% SMs \u22652/day',rc.p2,rc.t2)}${mc('Channels Activated',rc.chAct,rc.tChAct)}${mc('Channels Revived',rc.chRev,rc.tChRev)}${mc('Channels Onboarded',rc.chOnb,rc.tChOnb)}</div>
+  <div style="font-size:13px;font-weight:700;color:var(--g700);margin-bottom:10px;text-transform:uppercase">2. Process Metrics (Avg MTD TAT)</div>
+  <div class="chart-card" style="margin-bottom:20px"><div style="height:380px"><canvas id="ch-rc-tat"></canvas></div><div style="font-size:10px;color:var(--g400);margin-top:4px">Click an Actual bar to see 3-month drill-down</div><div id="rc-tat-drill" style="display:none;margin-top:16px"><div style="height:380px"><canvas id="ch-rc-drill"></canvas></div></div></div>
+  <div style="font-size:13px;font-weight:700;color:var(--g700);margin-bottom:10px;text-transform:uppercase">3. Profitability Metrics</div>
+  <div class="chart-card" style="display:flex;gap:20px;align-items:center;margin-bottom:16px"><div><div style="font-size:11px;color:var(--g500);font-weight:600">MTD YIELD</div><div style="font-size:32px;font-weight:700;color:var(--${yCol})">${rc.yield}%</div></div><div style="font-size:12px;color:var(--g500)">Budget: ${rc.budYield}% | Dev: ${yDev.toFixed(2)}%<br>${badge(yDev<.5?'Within Range':yDev<1?'Caution':'Alert',yCol)}</div></div>
+  <div class="chart-card"><div class="chart-title">Product x Customer Segment Yield vs Target</div><div class="tbl-wrap">${ymh}</div></div>`;
+  // RC TAT chart with actual+target
+  setTimeout(()=>{
+    const tatEl=document.getElementById('ch-rc-tat');if(!tatEl)return;
+    dC('rcTat');charts.rcTat=new Chart(tatEl,{type:'bar',data:{labels:rc.tat.map(x=>x.st),datasets:[{label:'Actual',data:rc.tat.map(x=>+x.a),backgroundColor:'#5eead4',borderRadius:4,barThickness:16,barPercentage:0.7},{label:'Target',data:rc.tat.map(x=>+x.t),backgroundColor:'#cbd5e1',borderRadius:4,barThickness:16,barPercentage:0.7}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:16}}},scales:{x:{ticks:{font:{size:9}},grid:{color:'#f1f5f9'},suggestedMax:Math.max(...rc.tat.map(x=>Math.max(+x.a,+x.t)))*1.2},y:{ticks:{font:{size:9},padding:6},grid:{display:false}}},onClick(e,els){if(els.length&&els[0].datasetIndex===0){document.getElementById('rc-tat-drill').style.display='block';renderRCDrill(rc)}}}});
+  },100);
+}
+function renderRCDrill(rc){
+  const r2=sR(seed()+999);const months=['Month -3','Month -2','Month -1'];
+  dC('rcDrill');charts.rcDrill=new Chart(document.getElementById('ch-rc-drill'),{type:'bar',data:{labels:rc.tat.map(x=>x.st),datasets:months.map((m,mi)=>({label:m,data:rc.tat.map(x=>+(+x.a*(0.75+r2()*0.5)).toFixed(1)),backgroundColor:['#cbd5e1','#94a3b8','#5eead4'][mi],borderRadius:4,barThickness:12,barPercentage:0.8,categoryPercentage:0.85}))},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{position:'bottom',labels:{font:{size:9},padding:14}}},scales:{x:{ticks:{font:{size:9}},grid:{color:'#f1f5f9'}},y:{ticks:{font:{size:9},padding:6},grid:{display:false}}}}});
+}
+function backTeam(){document.getElementById('team-report-card').style.display='none';document.getElementById('team-sales-view').style.display='block'}
+
+function renderProcessTeam(){
+  const r=R();const txTypes=["New SCV","New Non-SCV","Used SCV","Used Non-SCV"];
+  if(processSub==='credit'){
+    let h='<thead><tr><th>Txn Type</th><th>RCM</th><th>ACM/CM</th><th style="text-align:right"># RO</th><th style="text-align:right">Credit 1st Dec TAT (hrs)</th><th style="text-align:right">Credit FTR %</th></tr></thead><tbody>';
+    txTypes.forEach(tx=>{
+      const rcms=['RCM-'+tx.substring(0,3)+'-1','RCM-'+tx.substring(0,3)+'-2'];
+      rcms.forEach((rcm,ri)=>{
+        const ro=Math.floor(20+r()*80);const tat=+(8+r()*40).toFixed(1);const ftr=Math.floor(50+r()*45);
+        const rid='rcm_'+tx.replace(/\s/g,'')+'_'+ri;
+        h+=`<tr><td>${ri===0?tx:''}</td><td style="font-weight:600"><button class="expand-btn" onclick="document.querySelectorAll('.${rid}').forEach(e=>e.style.display=e.style.display==='none'?'table-row':'none')">+</button> ${rcm}</td><td></td><td style="text-align:right">${ro}</td><td style="text-align:right;color:${tat<=20?'var(--green)':tat<=30?'var(--amber)':'var(--red)'};font-weight:600">${tat}</td><td style="text-align:right;color:${ftr>=80?'var(--green)':ftr>=65?'var(--amber)':'var(--red)'};font-weight:600">${ftr}%</td></tr>`;
+        // Multiple ACM/CMs under each RCM
+        for(let ai=0;ai<3;ai++){const aRo=Math.floor(ro*.3+r()*ro*.2);const aTat=+(tat*(.6+r()*.6)).toFixed(1);const aFtr=Math.floor(ftr*(.7+r()*.4));
+          h+=`<tr class="${rid}" style="display:none;background:var(--g50)"><td></td><td></td><td style="padding-left:24px;color:var(--g600)">ACM-${Math.floor(r()*900+100)}</td><td style="text-align:right">${aRo}</td><td style="text-align:right;color:${aTat<=20?'var(--green)':aTat<=30?'var(--amber)':'var(--red)'};font-weight:600">${aTat}</td><td style="text-align:right;color:${aFtr>=80?'var(--green)':aFtr>=65?'var(--amber)':'var(--red)'};font-weight:600">${aFtr}%</td></tr>`}
+      })});
+    h+='</tbody>';document.getElementById('tbl-process-team').innerHTML=h;
+  } else {
+    let showInput=false;
+    let h=`<thead><tr><th>Txn Type</th><th>RSM</th><th>ASM</th><th>SM</th><th style="text-align:right"># RO</th><th colspan="5" style="text-align:center;border-bottom:1px solid var(--g200)">Output Metrics</th><th colspan="3" class="inp-col" style="text-align:center;border-bottom:1px solid var(--g200);display:none">Input Metrics</th></tr>
+    <tr style="background:var(--g50)"><th></th><th></th><th></th><th></th><th></th><th style="text-align:right;font-size:9px">Overall RO TAT</th><th style="text-align:right;font-size:9px">Sales Sub</th><th style="text-align:right;font-size:9px">RCU to FI</th><th style="text-align:right;font-size:9px">Credit 1st-Final</th><th style="text-align:right;font-size:9px">PSD TAT</th><th class="inp-col" style="text-align:right;font-size:9px;display:none">Sales FTR %</th><th class="inp-col" style="text-align:right;font-size:9px;display:none">Pre Login FI %</th><th class="inp-col" style="text-align:right;font-size:9px;display:none">FI Pre RCU %</th></tr></thead><tbody>`;
+    txTypes.forEach(tx=>{
+      const rid='rsm_'+tx.replace(/\s/g,'');
+      const ro=Math.floor(30+r()*100);
+      const outVals=()=>[0,0,0,0,0].map(()=>{const v=+(5+r()*30).toFixed(1);return{v,col:v<=12?'var(--green)':v<=20?'var(--amber)':'var(--red)'}});
+      const inVals=()=>[0,0,0].map(()=>{const v=Math.floor(40+r()*55);return{v,col:v>=75?'var(--green)':v>=60?'var(--amber)':'var(--red)'}});
+      const ov=outVals(),iv=inVals();
+      h+=`<tr><td>${tx}</td><td style="font-weight:600"><button class="expand-btn" onclick="document.querySelectorAll('.${rid}').forEach(e=>e.style.display=e.style.display==='none'?'table-row':'none')">+</button> RSM-${Math.floor(r()*900+100)}</td><td></td><td></td><td style="text-align:right">${ro}</td>${ov.map(o=>`<td style="text-align:right;color:${o.col};font-weight:600">${o.v}</td>`).join('')}${iv.map(o=>`<td class="inp-col" style="text-align:right;color:${o.col};font-weight:600;display:none">${o.v}%</td>`).join('')}</tr>`;
+      // ASMs under RSM
+      for(let ai=0;ai<2;ai++){const arid=rid+'_asm'+ai;const aRo=Math.floor(ro*.4+r()*ro*.2);const aov=outVals(),aiv=inVals();
+        h+=`<tr class="${rid}" style="display:none;background:var(--g50)"><td></td><td></td><td style="padding-left:16px;font-weight:600"><button class="expand-btn" onclick="document.querySelectorAll('.${arid}').forEach(e=>e.style.display=e.style.display==='none'?'table-row':'none')">+</button> ASM-${Math.floor(r()*900+100)}</td><td></td><td style="text-align:right">${aRo}</td>${aov.map(o=>`<td style="text-align:right;color:${o.col};font-weight:600">${o.v}</td>`).join('')}${aiv.map(o=>`<td class="inp-col" style="text-align:right;color:${o.col};font-weight:600;display:none">${o.v}%</td>`).join('')}</tr>`;
+        // SMs under ASM
+        for(let si=0;si<2;si++){const sRo=Math.floor(aRo*.4+r()*aRo*.3);const sov=outVals(),siv=inVals();
+          h+=`<tr class="${rid} ${arid}" style="display:none;background:#f1f5f9"><td></td><td></td><td></td><td style="padding-left:24px;color:var(--g600)">SM-${Math.floor(r()*900+100)}</td><td style="text-align:right">${sRo}</td>${sov.map(o=>`<td style="text-align:right;color:${o.col};font-weight:600">${o.v}</td>`).join('')}${siv.map(o=>`<td class="inp-col" style="text-align:right;color:${o.col};font-weight:600;display:none">${o.v}%</td>`).join('')}</tr>`}
+      }
+    });
+    h+='</tbody>';
+    h+='</table><div style="margin-top:10px"><button class="btn" onclick="document.querySelectorAll(\'.inp-col\').forEach(e=>e.style.display=e.style.display===\'none\'?\'table-cell\':\'none\')">Show/Hide Input Metrics</button></div>';
+    document.getElementById('tbl-process-team').innerHTML=h;
+  }
+}
+
+// --- SALES ---
+function setSalesTab(t){salesTab=t;document.querySelectorAll('#sec-sales .tab-btn').forEach((e,i)=>e.classList.toggle('active',i===(t==='CRE'?0:1)));document.getElementById('sales-ch1-title').textContent='Daily Visits vs Target ('+t+')';renderSales()}
+function renderSales(){
+  const r=R();const tgt=salesTab==='CRE'?5:2;const vis=DAYS.map(d=>({d,v:Math.floor((tgt-2)+r()*(tgt+2)),t:tgt}));const total=vis.reduce((s,x)=>s+x.v,0);const tw=tgt*6;const att=((total/tw)*100).toFixed(0);
+  document.getElementById('sales-kpis').innerHTML=[makeKPI('Weekly Visits ('+salesTab+')',total,'Target: '+tw),makeKPI('Attainment %',att+'%',null,pctC(+att)),makeKPI('Days at 100%+',vis.filter(x=>x.v>=x.t).length,null,'var(--green)'),makeKPI('Zero-Visit Days',vis.filter(x=>x.v===0).length,null,vis.some(x=>x.v===0)?'var(--red)':'var(--green)')].join('');
+  dC('dailyV');charts.dailyV=new Chart(document.getElementById('ch-daily-vis'),{type:'bar',data:{labels:vis.map(x=>x.d),datasets:[{label:'Visits',data:vis.map(x=>x.v),backgroundColor:'rgba(59,130,246,.7)',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},annotation:{annotations:{targetLine:{type:'line',yMin:tgt,yMax:tgt,borderColor:'#ef4444',borderWidth:2,borderDash:[6,4],label:{display:true,content:'Target: '+tgt,position:'end',font:{size:10},color:'#ef4444'}}}}},scales:{x:{ticks:{font:{size:11}}},y:{ticks:{font:{size:10}}}}}});
+  const att2=VERTS.map(v=>({v,a100:Math.floor(20+r()*40),a70:Math.floor(15+r()*30),aLow:Math.floor(5+r()*25)}));
+  dC('attain');charts.attain=new Chart(document.getElementById('ch-attain'),{type:'bar',data:{labels:att2.map(x=>x.v),datasets:[{label:'\u2265100%',data:att2.map(x=>x.a100),backgroundColor:'#22c55e'},{label:'70-99%',data:att2.map(x=>x.a70),backgroundColor:'#f59e0b'},{label:'<70%',data:att2.map(x=>x.aLow),backgroundColor:'#ef4444'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{x:{stacked:true,ticks:{font:{size:9}}},y:{stacked:true,ticks:{font:{size:10}}}}}});
+  const vd=[{n:'0',v:Math.floor(2+r()*8)},{n:'1-2',v:Math.floor(10+r()*20)},{n:'3-4',v:Math.floor(20+r()*30)},{n:'5+',v:Math.floor(30+r()*40)}];
+  dC('visDist');charts.visDist=new Chart(document.getElementById('ch-vis-dist'),{type:'doughnut',data:{labels:vd.map(x=>x.n),datasets:[{data:vd.map(x=>x.v),backgroundColor:['#ef4444','#f59e0b','#3b82f6','#22c55e'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'50%',plugins:{legend:{position:'bottom',labels:{font:{size:10}}}}}});
+  // Leaderboard
+  const sts=ALLST.slice(0,10).map(s=>({s,avg:+(3+r()*4).toFixed(1),d:+(r()*2-.5).toFixed(1)})).sort((a,b)=>b.avg-a.avg);
+  let lb='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:6px">TOP 5</div>';
+  sts.slice(0,5).forEach(s=>{lb+=`<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px"><span style="font-weight:600;min-width:70px">${s.s}</span><span style="font-weight:700;color:var(--green)">${s.avg}</span></div>`});
+  lb+='</div><div><div style="font-size:11px;font-weight:700;color:var(--red);margin-bottom:6px">BOTTOM 5</div>';
+  sts.slice(-5).forEach(s=>{lb+=`<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px"><span style="font-weight:600;min-width:70px">${s.s}</span><span style="font-weight:700;color:var(--red)">${s.avg}</span><span style="font-size:10px;color:${+s.d>=0?'var(--green)':'var(--red)'}">${+s.d>=0?'+':''}${s.d}</span></div>`});
+  lb+='</div></div>';document.getElementById('lb-sales').innerHTML=lb;
+  // Branch table
+  let bh='<thead><tr><th>Branch</th><th>State</th><th>Region</th><th>Vertical</th><th style="text-align:right">Total</th><th style="text-align:right">Avg/Day</th><th style="text-align:right">Att %</th><th>Status</th></tr></thead><tbody>';
+  ALLBR.slice(0,10).forEach(br=>{const stK=Object.entries(BMAP).find(([,v])=>v.includes(br))?.[0]||'Delhi';const rgK=Object.entries(SMAP).find(([,v])=>v.includes(stK))?.[0]||'North';const tot=Math.floor(80+r()*200);const att=Math.floor(50+r()*60);bh+=`<tr><td style="font-weight:600">${br}</td><td>${stK}</td><td>${rgK}</td><td>${VERTS[Math.floor(r()*4)]}</td><td style="text-align:right">${tot}</td><td style="text-align:right">${(tot/26).toFixed(1)}</td><td style="text-align:right;color:${pctC(att)};font-weight:700">${att}%</td><td>${badge(att>=70?'On Track':'Below',att>=70?'green':'red')}</td></tr>`});
+  bh+='</tbody>';document.getElementById('tbl-branch-perf').innerHTML=bh;
+}
+
+// --- PROCESS METRICS (redesigned) ---
+let procPast=false,procRegion=false,procInPast=false,procInRegion=false;
+function setProcSeg(s){procSeg=s;document.querySelectorAll('#proc-seg-tabs .tab-btn').forEach(e=>e.classList.toggle('active',e.textContent===s));renderProcess()}
+function toggleProcPast(){procPast=!procPast;document.getElementById('proc-past-wrap').style.display=procPast?'block':'none';if(procPast)renderProcPast()}
+function toggleProcRegion(){procRegion=!procRegion;document.getElementById('proc-region-wrap').style.display=procRegion?'block':'none';if(procRegion)renderProcRegion()}
+function toggleProcInputPast(){procInPast=!procInPast;document.getElementById('proc-input-past-wrap').style.display=procInPast?'block':'none';if(procInPast)renderProcInputPast()}
+function toggleProcInputRegion(){procInRegion=!procInRegion;document.getElementById('proc-input-region-wrap').style.display=procInRegion?'block':'none';if(procInRegion)renderProcInputRegion()}
+
+function renderProcess(){
+  const r=sR(seed()+procSeg.charCodeAt(0)*5);
+  const stgColors=['#5eead4','#fbbf24','#a78bfa','#fca5a5','#f9a8d4','#7dd3fc','#86efac','#fdba74'];
+  const data=TAT_STAGES.map(()=>Math.floor(3+r()*14));const total=data.reduce((a,b)=>a+b,0);const slaP=Math.floor(60+r()*35);
+  dC('procTat');charts.procTat=new Chart(document.getElementById('ch-proc-tat'),{type:'bar',data:{labels:[procSeg],datasets:TAT_STAGES.map((st,si)=>({label:st,data:[data[si]],backgroundColor:stgColors[si],barThickness:60}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:12,usePointStyle:true}},valLabels:false},scales:{x:{stacked:true,ticks:{font:{size:11}},grid:{display:false}},y:{stacked:true,title:{display:true,text:'Hours',font:{size:10}},ticks:{font:{size:10}}}}}});
+  charts.procTat.options.animation={onComplete:function(){const ch=charts.procTat;if(!ch)return;const ctx=ch.ctx;
+    TAT_STAGES.forEach((st,si)=>{const meta=ch.getDatasetMeta(si);const el=meta.data[0];if(!el)return;const v=data[si];if(v<2)return;
+      const dark=['#5eead4','#fbbf24','#86efac','#fdba74','#7dd3fc'].includes(stgColors[si]);
+      ctx.save();ctx.font='bold 11px DM Sans';ctx.fillStyle=dark?'#0f172a':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(v+'h',el.x,el.y);ctx.restore()});
+    const topMeta=ch.getDatasetMeta(TAT_STAGES.length-1);const topEl=topMeta.data[0];if(topEl){ctx.save();ctx.font='bold 13px DM Sans';ctx.fillStyle='#0f172a';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('Total TAT: '+total+' hours',topEl.x,topEl.y-10);ctx.restore()}
+  }};
+  document.getElementById('proc-tat-info').innerHTML=`<strong>${procSeg}:</strong> ${total}h total | <span style="color:${slaP>=80?'var(--green)':'var(--amber)'}"><strong>${slaP}%</strong> within SLA</span>`;
+  // Input metrics
+  const inpData=INPUT_METRICS.map(()=>Math.floor(40+r()*55));
+  dC('procInput');charts.procInput=new Chart(document.getElementById('ch-proc-input'),{type:'bar',data:{labels:INPUT_METRICS,datasets:[{label:'Current',data:inpData,backgroundColor:'#2563eb',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{callback:v=>v+'%',font:{size:10}}}}}});
+  // Process leaderboard
+  const sts=ALLST.slice(0,10).map(s=>({s,avg:+(r()*30+50).toFixed(1),d:+(r()*10-5).toFixed(1)})).sort((a,b)=>b.avg-a.avg);
+  let lb='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:6px">TOP 5 (% within SLA)</div>';
+  sts.slice(0,5).forEach(s=>{lb+=`<div style="display:flex;gap:8px;padding:4px 0;font-size:12px"><span style="font-weight:600;min-width:70px">${s.s}</span><span style="font-weight:700;color:var(--green)">${s.avg}%</span></div>`});
+  lb+='</div><div><div style="font-size:11px;font-weight:700;color:var(--red);margin-bottom:6px">BOTTOM 5</div>';
+  sts.slice(-5).forEach(s=>{lb+=`<div style="display:flex;gap:8px;padding:4px 0;font-size:12px"><span style="font-weight:600;min-width:70px">${s.s}</span><span style="font-weight:700;color:var(--red)">${s.avg}%</span></div>`});
+  lb+='</div></div>';document.getElementById('lb-process').innerHTML=lb;
+}
+function renderProcPast(){const r=sR(seed()+201);const pds=["L-L-L Month","L-L Month","Last Month","Current","Target"];const stgC=['#5eead4','#fbbf24','#a78bfa','#fca5a5','#f9a8d4','#7dd3fc','#86efac','#fdba74'];const d=pds.map(()=>TAT_STAGES.map(()=>Math.floor(2+r()*15)));dC('procPast');charts.procPast=new Chart(document.getElementById('ch-proc-past'),{type:'bar',data:{labels:pds,datasets:TAT_STAGES.map((st,si)=>({label:st,data:d.map(x=>x[si]),backgroundColor:stgC[si]}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:8}}}},scales:{x:{stacked:true,ticks:{font:{size:9}}},y:{stacked:true,ticks:{font:{size:9}}}}}})}
+function renderProcRegion(){const r=sR(seed()+301);const regs=["North","East","West","South"];const stgC=['#5eead4','#fbbf24','#a78bfa','#fca5a5','#f9a8d4','#7dd3fc','#86efac','#fdba74'];const d=regs.map(()=>TAT_STAGES.map(()=>Math.floor(2+r()*15)));dC('procReg');charts.procReg=new Chart(document.getElementById('ch-proc-region'),{type:'bar',data:{labels:regs,datasets:TAT_STAGES.map((st,si)=>({label:st,data:d.map(x=>x[si]),backgroundColor:stgC[si]}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:8}}}},scales:{x:{stacked:true,ticks:{font:{size:10}}},y:{stacked:true,ticks:{font:{size:9}}}}}})}
+function renderProcInputPast(){const r=sR(seed()+401);const pds=["L-L-L Month","L-L Month","Last Month","Current","Target"];const d=INPUT_METRICS.map(()=>pds.map(()=>Math.floor(40+r()*55)));dC('procInPast');charts.procInPast=new Chart(document.getElementById('ch-proc-input-past'),{type:'bar',data:{labels:INPUT_METRICS,datasets:pds.map((p,pi)=>({label:p,data:d.map(x=>x[pi]),backgroundColor:['#94a3b8','#64748b','#475569','#2563eb','#1e3a8a'][pi],borderRadius:3}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:8}}}},scales:{x:{ticks:{font:{size:8}}},y:{ticks:{callback:v=>v+'%',font:{size:9}}}}}})}
+function renderProcInputRegion(){const r=sR(seed()+501);const regs=["North","East","West","South"];const d=INPUT_METRICS.map(()=>regs.map(()=>Math.floor(40+r()*55)));dC('procInReg');charts.procInReg=new Chart(document.getElementById('ch-proc-input-region'),{type:'bar',data:{labels:INPUT_METRICS,datasets:regs.map((rg,ri)=>({label:rg,data:d.map(x=>x[ri]),backgroundColor:['#1e3a8a','#2563eb','#60a5fa','#93c5fd'][ri],borderRadius:3}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:9}}}},scales:{x:{ticks:{font:{size:8}}},y:{ticks:{callback:v=>v+'%',font:{size:9}}}}}})}
+
+// --- CHANNEL ---
+function renderChannel(){
+  const r=R();const chD=CHANNELS.map(ch=>{const lL=Math.floor(20+r()*80),cL=Math.floor(15+r()*90),lD=+(5+r()*40).toFixed(1),cD=+(4+r()*45).toFixed(1);return{ch,lL,cL,dL:cL-lL,lD,cD,dD:+(cD-lD).toFixed(1),status:cL>lL?"Recovering":cL===lL?"Stable":"Degrowing"}});
+  const chR=REGIONS.map(rg=>({rg,lL:Math.floor(40+r()*120),cL:Math.floor(35+r()*130),lD:+(10+r()*60).toFixed(1),cD:+(8+r()*65).toFixed(1)}));
+  document.getElementById('chan-banner').innerHTML=`Tracking <strong>${chD.length}</strong> channels`;
+  const impr=chD.filter(c=>c.dL>0).length,degr=chD.filter(c=>c.dL<0).length;
+  const aLL=chD.reduce((s,c)=>s+c.lL,0),aCL=chD.reduce((s,c)=>s+c.cL,0);
+  document.getElementById('chan-kpis').innerHTML=[makeKPI("Improving",impr,null,"var(--green)"),makeKPI("Degrowing",degr,null,"var(--red)"),makeKPI("Agg Logins",aCL,"vs "+aLL),makeKPI("Agg Disbursal","\u20B9"+chD.reduce((s,c)=>s+ +c.cD,0).toFixed(0)+" Cr")].join('');
+  dC('chanLog');charts.chanLog=new Chart(document.getElementById('ch-chan-log'),{type:'bar',data:{labels:chR.map(x=>x.rg),datasets:[{label:'Last Month',data:chR.map(x=>x.lL),backgroundColor:'#cbd5e1'},{label:'Current',data:chR.map(x=>x.cL),backgroundColor:'#2563eb'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:11}}},y:{ticks:{font:{size:10}}}}}});
+  dC('chanDisb');charts.chanDisb=new Chart(document.getElementById('ch-chan-disb'),{type:'bar',data:{labels:chR.map(x=>x.rg),datasets:[{label:'Last Month',data:chR.map(x=>+x.lD),backgroundColor:'#cbd5e1'},{label:'Current',data:chR.map(x=>+x.cD),backgroundColor:'#22c55e'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:11}}},y:{ticks:{font:{size:10}}}}}});
+  // Onboarding
+  const onbIds=['ch-onb1','ch-onb2','ch-onb3','ch-onb4'];const onbR=['North','South','East','West'];
+  onbIds.forEach((id,ci)=>{const k='onb'+ci;dC(k);const present=onbR.map(()=>Math.floor(40+r()*70));const toOnb=onbR.map(()=>Math.floor(20+r()*45));const onbd=toOnb.map(v=>Math.floor(r()*v*.7));const tgt=present.map((p,i)=>p+toOnb[i]);
+  charts[k]=new Chart(document.getElementById(id),{type:'bar',data:{labels:onbR,datasets:[{label:'# to be onboarded',data:toOnb,backgroundColor:'#cbd5e1',stack:'s',order:4},{label:'# currently present',data:present,backgroundColor:'#1e40af',borderRadius:{topLeft:3,topRight:3},stack:'s',order:3},{type:'line',label:'Target',data:tgt,borderColor:'#f97316',borderWidth:2.5,pointRadius:5,pointBackgroundColor:'#f97316',pointBorderColor:'#fff',pointBorderWidth:2,fill:false,order:1},{type:'scatter',label:'Newly onboarded',data:onbd.map((v,i)=>({x:i,y:v})),pointRadius:8,pointBackgroundColor:'#22c55e',pointBorderColor:'#fff',pointBorderWidth:2,pointStyle:'rectRot',order:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:8},usePointStyle:true}},valLabels:false},scales:{x:{stacked:true,ticks:{font:{size:10}}},y:{stacked:true,ticks:{font:{size:9}}}}}});
+  charts[k].options.animation={onComplete:function(){const ch=charts[k];if(!ch)return;const ctx=ch.ctx;
+    // Stacked bar labels
+    [0,1].forEach(di=>{const meta=ch.getDatasetMeta(di);const ds=ch.data.datasets[di];meta.data.forEach((el,i)=>{const v=ds.data[i];if(!v||v<3)return;ctx.save();ctx.fillStyle=di===0?'#475569':'#fff';ctx.font='bold 10px DM Sans';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(v,el.x,el.y);ctx.restore()})});
+    // Target line
+    const tM=ch.getDatasetMeta(2);tM.data.forEach((el,i)=>{ctx.save();ctx.fillStyle='#f97316';ctx.font='bold 10px DM Sans';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(tgt[i],el.x,el.y-8);ctx.restore()});
+    // Green diamond
+    const gM=ch.getDatasetMeta(3);gM.data.forEach((el,i)=>{ctx.save();ctx.fillStyle='#16a34a';ctx.font='bold 9px DM Sans';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(onbd[i],el.x,el.y-10);ctx.restore()});
+  }};
+  });
+}
+
+// Init
+popSt("All");popBr("All");renderAll();
+</script>
+</body>
+</html>
